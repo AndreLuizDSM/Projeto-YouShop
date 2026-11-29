@@ -3,7 +3,7 @@ import java.time.Instant;
 import java.util.List;
 
 /** Passo 1: roda o sistema com vendas comuns. Tudo parece funcionar. */
-public class SistemaTeste {
+public class DemoSistema {
 
     public static void main(String[] args) {
         SistemaComissao sistema = new SistemaComissao();
