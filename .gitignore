@@ -30,3 +30,6 @@ bin/
 
 ### Mac OS ###
 .DS_Store
+
+### Saída da IA ainda não revisada ###
+cenarios/gerado/
