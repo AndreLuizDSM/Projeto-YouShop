@@ -31,12 +31,14 @@ A IA imagina os casos. Quem confere é o código, e quem decide é uma pessoa. A
 | Antes da correção ([`relatorio-antes.txt`](relatorio-antes.txt)) | 15 | 5 | **10** |
 | Depois da correção ([`relatorio.txt`](relatorio.txt))  | 15 | 15 | **0** |
 
-O sistema de exemplo tinha dois bugs intencionais, que não geram erro:
+O repositório guarda as duas versões do sistema lado a lado: o `SistemaLegado`, com dois bugs intencionais que não geram erro, e o `SistemaCorrigido`. Assim dá para ver o problema e a correção em dois comandos, sem voltar no histórico do Git.
+
+Os dois bugs do `SistemaLegado`:
 
 - **Fuso horário:** o mês de apuração era calculado em UTC, e a regra manda usar o horário de Brasília. Uma venda às 23h30 do dia 31/10 em Brasília entrava em novembro.
 - **Arredondamento:** a comissão era cortada (`DOWN`) em vez de arredondada de meio para cima (`HALF_UP`). Uma venda de R$ 0,05 gerava comissão zero.
 
-A demonstração (`DemoSistema`) mostra vendas comuns, e tudo parece correto. Só a Fronteira encontra o problema.
+A demonstração (`DemoSistema`) roda vendas comuns nas duas versões, e os resultados são idênticos. Olhando só para isso, ninguém desconfia do legado. Só a Fronteira encontra o problema.
 
 ## Como rodar
 
@@ -44,11 +46,15 @@ Requisito: Java 21.
 
 ```
 javac -d out src/*.java
-java -cp out DemoSistema
-java -cp out Fronteira
+
+java -cp out DemoSistema            # 1. vendas comuns: legado e corrigido dão o mesmo resultado
+java -cp out Fronteira legado       # 2. cenários de fronteira no legado: 10 divergências
+java -cp out Fronteira corrigido    # 3. os mesmos cenários no corrigido: 15 de 15 corretos
 ```
 
-Ou, no IntelliJ IDEA, execute a classe `DemoSistema` primeiro (tudo parece certo) e depois a `Fronteira` (o relatório aparece no console e em `relatorio.txt`). A `Fronteira` termina com saída diferente de zero quando há divergências, como uma esteira de publicação esperaria.
+O relatório aparece no console e é gravado em `relatorio-antes.txt` (legado) ou `relatorio.txt` (corrigido). Sem argumento, a `Fronteira` testa o corrigido. Ela termina com saída diferente de zero quando há divergências, como uma esteira de publicação esperaria.
+
+No IntelliJ IDEA: execute a classe `DemoSistema` e depois a `Fronteira`, passando `legado` ou `corrigido` em *Run > Edit Configurations > Program arguments*.
 
 ## Estrutura
 
@@ -60,16 +66,18 @@ cenarios/
   geracao-ia.md                   como a IA foi usada
 src/
   Venda, ResultadoComissao        dados
-  SistemaComissao                 o sistema de exemplo (versão corrigida)
+  SistemaComissao                 interface: qualquer sistema que calcula comissão
+  SistemaLegado                   versão antiga, com os dois bugs intencionais
+  SistemaCorrigido                versão depois da correção
   RegraComissao                   a regra escrita como código: define o resultado correto
   Cenario, LeitorCenarios         leitura dos cenários
-  Fronteira                       executor e relatório
-  DemoSistema                     demonstração com vendas comuns
-relatorio-antes.txt               resultado com os bugs
-relatorio.txt                     resultado depois da correção
+  Fronteira                       executor e relatório (recebe legado ou corrigido)
+  DemoSistema                     vendas comuns nas duas versões
+relatorio-antes.txt               resultado da Fronteira no SistemaLegado
+relatorio.txt                     resultado da Fronteira no SistemaCorrigido
 ```
 
-O histórico do Git conta a história: regra e sistema com bugs, cenários, executor, relatório antes, correção.
+O histórico do Git também conta a história: regra e sistema com bugs, cenários, executor, relatório antes, correção.
 
 ## Limites
 
