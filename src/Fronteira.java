@@ -1,0 +1,92 @@
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Passo 3: executor da Fronteira.
+ * Para cada cenário gerado pela IA, calcula o resultado CORRETO (RegraComissao)
+ * e o resultado do SISTEMA (SistemaComissao), compara os dois e imprime o relatório.
+ *
+ * Uso: Fronteira [arquivo de cenários] [arquivo do relatório]
+ */
+public class Fronteira {
+
+    public static void main(String[] args) throws IOException {
+        Path csv = Path.of(args.length > 0 ? args[0] : "cenarios/cenarios.csv");
+        Path saida = Path.of(args.length > 1 ? args[1] : "relatorio.txt");
+
+        SistemaComissao sistema = new SistemaComissao();
+        RegraComissao regra = new RegraComissao();
+        List<Cenario> cenarios = LeitorCenarios.ler(csv);
+
+        StringBuilder detalhes = new StringBuilder();
+        List<String> corretos = new ArrayList<>();
+        Map<String, int[]> porCategoria = new LinkedHashMap<>(); // categoria -> {total, divergentes}
+        int divergentes = 0;
+
+        for (Cenario c : cenarios) {
+            ResultadoComissao esperado = regra.esperado(c.venda());
+            ResultadoComissao obtido = sistema.calcular(c.venda());
+
+            boolean mesDiferente = !esperado.mesApuracao().equals(obtido.mesApuracao());
+            boolean valorDiferente = esperado.comissao().compareTo(obtido.comissao()) != 0;
+
+            int[] contagem = porCategoria.computeIfAbsent(c.categoria(), k -> new int[2]);
+            contagem[0]++;
+
+            if (mesDiferente || valorDiferente) {
+                divergentes++;
+                contagem[1]++;
+                detalhes.append(descrever(c, esperado, obtido, mesDiferente, valorDiferente));
+            } else {
+                corretos.add(c.id());
+            }
+        }
+
+        StringBuilder relatorio = new StringBuilder();
+        relatorio.append("=== FRONTEIRA | Relatório de divergências ===\n");
+        relatorio.append("Cenários executados: ").append(cenarios.size())
+                .append(" | corretos: ").append(corretos.size())
+                .append(" | divergentes: ").append(divergentes).append("\n\n");
+        relatorio.append(detalhes);
+        relatorio.append("Corretos: ").append(String.join(", ", corretos)).append("\n\n");
+        relatorio.append("Divergências por categoria:\n");
+        porCategoria.forEach((categoria, n) ->
+                relatorio.append("  ").append(categoria).append(": ").append(n[1]).append(" de ").append(n[0]).append("\n"));
+        relatorio.append("\nResultado: ").append(divergentes == 0 ? "APROVADO" : "REPROVADO (há divergências)").append("\n");
+
+        System.out.print(relatorio);
+        Files.writeString(saida, relatorio.toString());
+
+        // saída diferente de zero avisa uma esteira de publicação de que há problema
+        if (divergentes > 0) {
+            System.exit(1);
+        }
+    }
+
+    private static String descrever(Cenario c, ResultadoComissao esperado, ResultadoComissao obtido,
+                                    boolean mesDiferente, boolean valorDiferente) {
+        Venda v = c.venda();
+        StringBuilder s = new StringBuilder();
+        s.append("[DIVERGE] ").append(c.id()).append(" (").append(c.categoria()).append(")\n");
+        s.append("  O que testa: ").append(c.descricao()).append("\n");
+        s.append("  Entrada:     ").append(v.instante()).append(" | ").append(v.valor()).append(" ")
+                .append(v.moeda()).append(" | cotação ").append(v.cotacaoParaReal()).append("\n");
+        s.append("  Esperado:    mês ").append(esperado.mesApuracao()).append(" | comissão R$ ").append(esperado.comissao()).append("\n");
+        s.append("  Obtido:      mês ").append(obtido.mesApuracao()).append(" | comissão R$ ").append(obtido.comissao()).append("\n");
+        if (mesDiferente) {
+            s.append("  Diferença:   mês de apuração diferente (provável problema de fuso horário)\n");
+        }
+        if (valorDiferente) {
+            s.append("  Diferença:   comissão diferente em R$ ")
+                    .append(esperado.comissao().subtract(obtido.comissao()))
+                    .append(" (provável problema de arredondamento ou conversão)\n");
+        }
+        s.append("\n");
+        return s.toString();
+    }
+}
