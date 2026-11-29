@@ -18,9 +18,10 @@ Vivi isso em um projeto meu: uma rotina CRON deixava de disparar tarefas por cau
 
 Ferramentas de IA costumam **opinar sobre o código**. A Fronteira usa a IA para **gerar prova executável**:
 
-1. A IA lê a regra de negócio em linguagem natural (`REGRA.md`) e **gera cenários de fronteira** (`cenarios/cenarios.csv`) e **perguntas que a regra deixa sem resposta** (`cenarios/perguntas-sobre-a-regra.md`).
-2. Um **executor determinístico** (`Fronteira.java`) roda cada cenário no sistema, recalcula o resultado correto por uma regra executável (`RegraComissao.java`) e compara.
-3. O relatório mostra cada divergência com o cenário exato para reproduzir.
+1. O `GeradorCenarios` manda a regra de negócio em linguagem natural (`REGRA.md`) para a IA, com os prompts versionados em `prompts/`. A IA **gera cenários de fronteira** e **perguntas que a regra deixa sem resposta**.
+2. Uma **pessoa revisa** o que a IA gerou. Só o que for aprovado entra em `cenarios/cenarios.csv` e `cenarios/perguntas-sobre-a-regra.md`.
+3. Um **executor determinístico** (`Fronteira.java`) roda cada cenário no sistema, recalcula o resultado correto por uma regra executável (`RegraComissao.java`) e compara.
+4. O relatório mostra cada divergência com o cenário exato para reproduzir.
 
 A IA imagina os casos. Quem confere é o código, e quem decide é uma pessoa. A IA **nunca calcula dinheiro**.
 
@@ -56,15 +57,35 @@ O relatório aparece no console e é gravado em `relatorio-antes.txt` (legado) o
 
 No IntelliJ IDEA: execute a classe `DemoSistema` e depois a `Fronteira`, passando `legado` ou `corrigido` em *Run > Edit Configurations > Program arguments*.
 
+### Gerar novos cenários com a IA (opcional)
+
+Os cenários revisados já estão no repositório, então nada acima precisa de chave de API. Para repetir a geração:
+
+```
+java -cp out GeradorCenarios --mostrar-prompt    # mostra os prompts montados, sem chamar a IA
+
+export ANTHROPIC_API_KEY=sua-chave               # nunca coloque a chave no código ou no Git
+java -cp out GeradorCenarios                     # grava em cenarios/gerado/ (fora do Git)
+java -cp out Fronteira legado cenarios/gerado/cenarios.csv cenarios/gerado/relatorio.txt
+```
+
+O modelo padrão é `claude-sonnet-5-5` e pode ser trocado pela variável `MODELO_IA`. A saída da IA não substitui os cenários oficiais: ela fica em `cenarios/gerado/` até alguém revisar. O passo a passo da revisão está em [`cenarios/geracao-ia.md`](cenarios/geracao-ia.md).
+
 ## Estrutura
 
 ```
 REGRA.md                          regra de comissão fictícia, em linguagem natural
+prompts/
+  gerar-cenarios.md               prompt que pede os cenários de fronteira
+  gerar-perguntas.md              prompt que pede as perguntas sobre a regra
 cenarios/
-  cenarios.csv                    cenários gerados pela IA (só as entradas)
-  perguntas-sobre-a-regra.md      perguntas que a regra não responde (geradas pela IA)
-  geracao-ia.md                   como a IA foi usada
+  cenarios.csv                    cenários gerados pela IA e revisados (só as entradas)
+  perguntas-sobre-a-regra.md      perguntas que a regra não responde (geradas pela IA e revisadas)
+  geracao-ia.md                   como a IA foi usada e histórico de revisões
+  gerado/                         saída nova da IA, ainda não revisada (fora do Git)
 src/
+  GeradorCenarios                 monta os prompts, chama a IA e grava em cenarios/gerado/
+  ClienteIA                       cliente HTTP mínimo da API da Anthropic, sem dependências
   Venda, ResultadoComissao        dados
   SistemaComissao                 interface: qualquer sistema que calcula comissão
   SistemaLegado                   versão antiga, com os dois bugs intencionais
@@ -86,6 +107,8 @@ O histórico do Git também conta a história: regra e sistema com bugs, cenári
 - **Depois da correção, o sistema e a regra implementam a mesma lógica.** O ganho real aparece quando o sistema é grande e antigo e a regra é escrita à parte.
 - **Os textos de explicação do relatório são frases fixas no código**, não saem da IA. Na versão completa, a IA os redigiria.
 - **São 15 cenários**, uma amostra para demonstrar a ideia, não uma cobertura completa.
+- **A IA não é determinística.** Rodar o `GeradorCenarios` duas vezes dá cenários diferentes. Por isso os cenários aprovados ficam versionados no Git, e a Fronteira sempre roda sobre eles.
+- **O `ClienteIA` lê o JSON da resposta à mão** para o projeto não ter dependências. Em produção, ele seria trocado pelo SDK oficial.
 - **Dados reais de pagamento ou de creators não devem ir para a IA**: usar dados sintéticos ou mascarados, conforme a LGPD. A ferramenta só lê e simula, nunca altera transações.
 
 ## Próximos passos (não implementados)
