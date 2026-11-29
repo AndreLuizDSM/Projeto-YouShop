@@ -1,4 +1,5 @@
 === FRONTEIRA | Relatório de divergências ===
+Sistema testado: SistemaLegado
 Cenários executados: 15 | corretos: 5 | divergentes: 10
 
 [DIVERGE] T01 (tempo)

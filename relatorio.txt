@@ -1,4 +1,5 @@
 === FRONTEIRA | Relatório de divergências ===
+Sistema testado: SistemaCorrigido
 Cenários executados: 15 | corretos: 15 | divergentes: 0
 
 Corretos: C01, C02, T01, T02, T03, T04, T05, R01, R02, R03, R04, R05, X01, X02, V01

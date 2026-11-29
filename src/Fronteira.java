@@ -7,19 +7,38 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Passo 3: executor da Fronteira.
+ * Passo 2: executor da Fronteira.
  * Para cada cenário gerado pela IA, calcula o resultado CORRETO (RegraComissao)
- * e o resultado do SISTEMA (SistemaComissao), compara os dois e imprime o relatório.
+ * e o resultado do SISTEMA escolhido, compara os dois e imprime o relatório.
  *
- * Uso: Fronteira [arquivo de cenários] [arquivo do relatório]
+ * Uso: Fronteira [legado|corrigido] [arquivo de cenários] [arquivo do relatório]
+ *   legado     testa o SistemaLegado (com bugs) e grava relatorio-antes.txt
+ *   corrigido  testa o SistemaCorrigido e grava relatorio.txt (padrão)
  */
 public class Fronteira {
 
     public static void main(String[] args) throws IOException {
-        Path csv = Path.of(args.length > 0 ? args[0] : "cenarios/cenarios.csv");
-        Path saida = Path.of(args.length > 1 ? args[1] : "relatorio.txt");
+        String qual = args.length > 0 ? args[0].toLowerCase() : "corrigido";
+        SistemaComissao sistema;
+        String saidaPadrao;
+        switch (qual) {
+            case "legado" -> {
+                sistema = new SistemaLegado();
+                saidaPadrao = "relatorio-antes.txt";
+            }
+            case "corrigido" -> {
+                sistema = new SistemaCorrigido();
+                saidaPadrao = "relatorio.txt";
+            }
+            default -> {
+                System.err.println("Sistema desconhecido: " + args[0] + ". Use legado ou corrigido.");
+                System.exit(2);
+                return;
+            }
+        }
+        Path csv = Path.of(args.length > 1 ? args[1] : "cenarios/cenarios.csv");
+        Path saida = Path.of(args.length > 2 ? args[2] : saidaPadrao);
 
-        SistemaComissao sistema = new SistemaComissao();
         RegraComissao regra = new RegraComissao();
         List<Cenario> cenarios = LeitorCenarios.ler(csv);
 
@@ -49,6 +68,7 @@ public class Fronteira {
 
         StringBuilder relatorio = new StringBuilder();
         relatorio.append("=== FRONTEIRA | Relatório de divergências ===\n");
+        relatorio.append("Sistema testado: ").append(sistema.getClass().getSimpleName()).append("\n");
         relatorio.append("Cenários executados: ").append(cenarios.size())
                 .append(" | corretos: ").append(corretos.size())
                 .append(" | divergentes: ").append(divergentes).append("\n\n");
