@@ -1,85 +1,13 @@
 === FRONTEIRA | Relatório de divergências ===
-Cenários executados: 15 | corretos: 5 | divergentes: 10
+Cenários executados: 15 | corretos: 15 | divergentes: 0
 
-[DIVERGE] T01 (tempo)
-  O que testa: 23h30 de 31/10 em Brasília. Em UTC já é dia 1º de novembro. A venda pertence a outubro.
-  Entrada:     2026-11-01T02:30:00Z | 200.00 BRL | cotação 1
-  Esperado:    mês 2026-10 | comissão R$ 20.00
-  Obtido:      mês 2026-11 | comissão R$ 20.00
-  Diferença:   mês de apuração diferente (provável problema de fuso horário)
-
-[DIVERGE] T02 (tempo)
-  O que testa: Último segundo de outubro em Brasília (23h59min59s).
-  Entrada:     2026-11-01T02:59:59Z | 100.00 BRL | cotação 1
-  Esperado:    mês 2026-10 | comissão R$ 10.00
-  Obtido:      mês 2026-11 | comissão R$ 10.00
-  Diferença:   mês de apuração diferente (provável problema de fuso horário)
-
-[DIVERGE] T04 (tempo)
-  O que testa: 22h15 de 31/12/2026 em Brasília. Em UTC já é 2027. Vira o ano e o mês de apuração.
-  Entrada:     2027-01-01T01:15:00Z | 150.00 BRL | cotação 1
-  Esperado:    mês 2026-12 | comissão R$ 15.00
-  Obtido:      mês 2027-01 | comissão R$ 15.00
-  Diferença:   mês de apuração diferente (provável problema de fuso horário)
-
-[DIVERGE] T05 (tempo)
-  O que testa: 21h30 de 30/11 em Brasília. Em UTC já é dezembro.
-  Entrada:     2026-12-01T00:30:00Z | 80.00 BRL | cotação 1
-  Esperado:    mês 2026-11 | comissão R$ 8.00
-  Obtido:      mês 2026-12 | comissão R$ 8.00
-  Diferença:   mês de apuração diferente (provável problema de fuso horário)
-
-[DIVERGE] R01 (arredondamento)
-  O que testa: Comissão de 3.335 reais. Exatamente meio centavo. A regra manda arredondar para cima.
-  Entrada:     2026-11-10T17:00:00Z | 33.35 BRL | cotação 1
-  Esperado:    mês 2026-11 | comissão R$ 3.34
-  Obtido:      mês 2026-11 | comissão R$ 3.33
-  Diferença:   comissão diferente em R$ 0.01 (provável problema de arredondamento ou conversão)
-
-[DIVERGE] R02 (arredondamento)
-  O que testa: Venda muito pequena. A comissão de 0.005 não pode virar zero.
-  Entrada:     2026-11-10T17:00:00Z | 0.05 BRL | cotação 1
-  Esperado:    mês 2026-11 | comissão R$ 0.01
-  Obtido:      mês 2026-11 | comissão R$ 0.00
-  Diferença:   comissão diferente em R$ 0.01 (provável problema de arredondamento ou conversão)
-
-[DIVERGE] R03 (arredondamento)
-  O que testa: Dólar com cotação de 4 casas. Sem arredondar na conversão e arredondando só a comissão.
-  Entrada:     2026-11-10T17:00:00Z | 19.99 USD | cotação 5.4321
-  Esperado:    mês 2026-11 | comissão R$ 10.86
-  Obtido:      mês 2026-11 | comissão R$ 10.85
-  Diferença:   comissão diferente em R$ 0.01 (provável problema de arredondamento ou conversão)
-
-[DIVERGE] X01 (combinado)
-  O que testa: Virada de mês e meio centavo na mesma venda. Dois problemas ao mesmo tempo.
-  Entrada:     2026-11-01T02:30:00Z | 33.35 BRL | cotação 1
-  Esperado:    mês 2026-10 | comissão R$ 3.34
-  Obtido:      mês 2026-11 | comissão R$ 3.33
-  Diferença:   mês de apuração diferente (provável problema de fuso horário)
-  Diferença:   comissão diferente em R$ 0.01 (provável problema de arredondamento ou conversão)
-
-[DIVERGE] X02 (combinado)
-  O que testa: Virada de ano com dólar e cotação fracionada. Tempo, moeda e arredondamento juntos.
-  Entrada:     2027-01-01T01:15:00Z | 19.99 USD | cotação 5.4321
-  Esperado:    mês 2026-12 | comissão R$ 10.86
-  Obtido:      mês 2027-01 | comissão R$ 10.85
-  Diferença:   mês de apuração diferente (provável problema de fuso horário)
-  Diferença:   comissão diferente em R$ 0.01 (provável problema de arredondamento ou conversão)
-
-[DIVERGE] V01 (valor_alto)
-  O que testa: Venda de valor alto. A comissão de 9999.999 deve fechar em 10000.00.
-  Entrada:     2026-11-10T17:00:00Z | 99999.99 BRL | cotação 1
-  Esperado:    mês 2026-11 | comissão R$ 10000.00
-  Obtido:      mês 2026-11 | comissão R$ 9999.99
-  Diferença:   comissão diferente em R$ 0.01 (provável problema de arredondamento ou conversão)
-
-Corretos: C01, C02, T03, R04, R05
+Corretos: C01, C02, T01, T02, T03, T04, T05, R01, R02, R03, R04, R05, X01, X02, V01
 
 Divergências por categoria:
   controle: 0 de 2
-  tempo: 4 de 5
-  arredondamento: 3 de 5
-  combinado: 2 de 2
-  valor_alto: 1 de 1
+  tempo: 0 de 5
+  arredondamento: 0 de 5
+  combinado: 0 de 2
+  valor_alto: 0 de 1
 
-Resultado: REPROVADO (há divergências)
+Resultado: APROVADO
