@@ -29,7 +29,7 @@ A IA imagina os casos. Quem confere é o código, e quem decide é uma pessoa. A
 | | Cenários | Corretos | Divergentes |
 |---|---|---|---|
 | Antes da correção ([`relatorio-antes.txt`](relatorio-antes.txt)) | 15 | 5 | **10** |
-| Depois da correção ([`relatorio-depois.txt`](relatorio-depois.txt)) | 15 | 15 | **0** |
+| Depois da correção ([`relatorio.txt`](relatorio.txt))  | 15 | 15 | **0** |
 
 O sistema de exemplo tinha dois bugs intencionais, que não geram erro:
 
