@@ -1,0 +1,31 @@
+=== FRONTEIRA | Simulação de impacto dos bugs do SistemaLegado ===
+
+Premissas (dados sintéticos, nenhum dado real):
+  100.000 vendas aprovadas em 2026, espalhadas pelos dias do ano
+  1.000 creators, cada venda de um creator sorteado
+  horário com pico à noite (das 19h às 22h em Brasília)
+  60,0% com preço de tabela (R$ 47,00, R$ 97,00, R$ 89,90...), o resto com centavos quebrados
+  10,0% em dólar, com cotação de 5,0000 a 5,6999
+  semente 2027: quem rodar de novo vê os mesmos números
+
+Bug 1: mês de apuração em UTC
+  Vendas no mês errado:          715 (0,7% das vendas)
+  Comissão paga no mês errado:   R$ 24.356,01
+  Delas, caíram no ano seguinte: 53 (noite de 31/12, entram no ano fiscal errado)
+  Creators com algum mês errado: 520 de 1.000
+  O dinheiro não some: é pago no mês errado. Isso quebra o fechamento mensal, metas e bônus por mês,
+  e a conciliação entre o relatório do creator e o pagamento.
+
+Bug 2: centavos cortados (DOWN em vez de HALF_UP)
+  Vendas com comissão menor:     32.733 (32,7% das vendas)
+  Total pago a menos:            R$ 327,33 de R$ 3.397.900,96 devidos
+  Creators que receberam menos:  1.000 de 1.000
+  Maior perda de um creator:     R$ 0,56 no ano
+  O valor é pequeno, mas é sempre contra o creator, e qualquer um que confira a própria planilha encontra.
+
+Os dois bugs juntos
+  Creators afetados por algum dos dois: 1.000 de 1.000 (100,0%)
+
+Em escala (proporção simples, mesmas premissas), a cada 1 milhão de vendas:
+  cerca de 7.150 vendas no mês errado e R$ 3.273,30 pagos a menos aos creators.
+Nenhum dos dois bugs gera erro, alerta ou log. Sem a Fronteira, eles só aparecem quando alguém reclama.

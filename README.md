@@ -44,6 +44,21 @@ Os dois bugs do `SistemaLegado`:
 
 A demonstração (`DemoSistema`) roda vendas comuns nas duas versões, e os resultados são idênticos. Olhando só para isso, ninguém desconfia do legado. Só a Fronteira encontra o problema.
 
+## Quanto esses bugs custariam? Simulação de impacto
+
+Um bug de centavo parece pequeno. Para saber se é, o `SimulacaoImpacto` gera um ano de vendas **sintéticas** (nenhum dado real) e passa todas pelo `SistemaLegado` e pelo `SistemaCorrigido`. As premissas estão no código e no topo do relatório: 100 mil vendas em 2026, mil creators, pico de vendas à noite, 60% com preço de tabela e 10% em dólar.
+
+| | Resultado em 100 mil vendas |
+|---|---|
+| Vendas no mês errado (bug do fuso) | **715** (0,7%), com R$ 24.356,01 de comissão pagos no mês errado |
+| Vendas da noite de 31/12 que caíram no ano seguinte | **53**, no ano fiscal errado |
+| Vendas com centavo cortado (bug do arredondamento) | **32.733** (32,7%), somando R$ 327,33 a menos |
+| Creators afetados por pelo menos um dos dois bugs | **1.000 de 1.000** |
+
+O dinheiro perdido é pequeno, e o README não finge o contrário. O custo real é outro: **todos os creators** recebem um valor que não bate com a conta que eles mesmos fariam, e uma parte das comissões cai no mês errado, o que quebra o fechamento mensal, metas e bônus por mês. Nenhum dos dois bugs gera erro ou log, então quem descobre é o creator, pelo atendimento, ou o financeiro, na conciliação manual.
+
+Para ter uma ideia de escala: a YouShop informa no [próprio site](https://youshop.co/) mais de 1 milhão de vendas aprovadas. Com as mesmas premissas, cada milhão de vendas teria cerca de 7.150 vendas no mês errado. O relatório completo está em [`relatorio-impacto.txt`](relatorio-impacto.txt).
+
 ## Os cenários são bons? Teste de mutantes
 
 Achar os dois bugs que eu mesmo plantei não prova muita coisa. Para medir os cenários de verdade, o `TesteMutantes` cria 11 cópias do `SistemaCorrigido`, cada uma com **um** bug comum em código de dinheiro (fuso UTC, fuso fixo -3, `DOWN`, `HALF_EVEN`, conta em `double`, cotação com 2 casas...), e conta quantas cada conjunto de cenários consegue pegar:
@@ -88,6 +103,7 @@ java -cp out DemoSistema            # 1. vendas comuns: legado e corrigido dão 
 java -cp out Fronteira legado       # 2. cenários de fronteira no legado: 24 divergências
 java -cp out Fronteira corrigido    # 3. os mesmos cenários no corrigido: 36 de 36 corretos
 java -cp out TesteMutantes          # 4. mede os cenários: quantos bugs plantados eles pegam
+java -cp out SimulacaoImpacto       # 5. quanto os bugs do legado custariam em um ano de vendas sintéticas
 ```
 
 O relatório aparece no console e é gravado em `relatorio-antes.txt` (legado) ou `relatorio.txt` (corrigido). Sem argumento, a `Fronteira` testa o corrigido. Como uma esteira de publicação esperaria, o código de saída diz o que aconteceu: `0` sem divergências, `1` com divergências, `2` arquivo de cenários inválido ou sem nenhum cenário válido.
@@ -149,9 +165,11 @@ src/
   DemoSistema                     vendas comuns nas duas versões
   Mutante                         os 11 bugs plantados, um por mutante
   TesteMutantes                   mede quantos mutantes cada conjunto de cenários pega
+  SimulacaoImpacto                simula um ano de vendas sintéticas no legado e no corrigido
 relatorio-antes.txt               resultado da Fronteira no SistemaLegado
 relatorio.txt                     resultado da Fronteira no SistemaCorrigido
 relatorio-mutantes.txt            placar do teste de mutantes
+relatorio-impacto.txt             resultado da simulação de impacto
 ```
 
 O histórico do Git também conta a história: regra e sistema com bugs, cenários, executor, relatório antes, correção.
@@ -163,6 +181,7 @@ O histórico do Git também conta a história: regra e sistema com bugs, cenári
 - **Depois da correção, o sistema e a regra implementam a mesma lógica.** O ganho real aparece quando o sistema é grande e antigo e a regra é escrita à parte.
 - **Os textos de explicação do relatório são frases fixas no código**, não saem da IA. Na versão completa, a IA os redigiria.
 - **São 36 cenários**, uma amostra para demonstrar a ideia, não uma cobertura completa.
+- **A simulação de impacto usa premissas inventadas**, não dados da YouShop. Ela mostra a ordem de grandeza e quem é afetado, não o valor real. Com dados reais mascarados, o mesmo código daria o número de verdade.
 - **Os mutantes foram escritos por mim, depois de ver os cenários.** Os 100% não provam que nenhum bug escapa: provam que estes 11 erros conhecidos são pegos. Num projeto real, uma ferramenta como o [PIT](https://pitest.org/) gera os mutantes automaticamente, sem esse viés.
 - **A validação confere o formato, não o sentido.** Um cenário bem formatado pode ser inútil: no teste dos prompts, a IA propôs um horário ambíguo do fim do horário de verão que não muda o mês e, portanto, não testa nada nesta regra. Esse tipo de erro só uma pessoa pega.
 - **A IA não é determinística.** Rodar o `GeradorCenarios` duas vezes dá cenários diferentes. Por isso os cenários aprovados ficam versionados no Git, e a Fronteira sempre roda sobre eles.
