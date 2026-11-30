@@ -12,7 +12,27 @@ Autor: André Luiz da Silva Miranda.
 
 Quando uma plataforma passa a operar em mais de uma moeda e mais de um fuso horário, aparece uma família de bugs que **não gera erro nenhum**: a data de corte no fuso errado, o arredondamento de centavos, o formato de data diferente entre serviços. O sistema continua "saudável", mas a comissão sai errada, e alguém só descobre quando o creator reclama ou quando a conciliação manual encontra a diferença.
 
-Vivi isso em um projeto meu: uma rotina CRON deixava de disparar tarefas por causa da divergência entre UTC e horário de Brasília, sem nenhum erro nos logs.
+### Como cheguei nesse problema
+
+Vivi esse tipo de bug num projeto meu, o agendador-de-tarefas. Uma rotina agendada (CRON) disparava as tarefas no horário errado: o código tinha sido escrito pensando no horário de Brasília (UTC-3), mas o servidor de produção rodava em UTC. Nada aparecia nos logs: para o sistema, estava tudo certo. Levei 5 horas para perceber, e só descobri porque a notificação chegou no meu e-mail fora do horário. Para corrigir, coloquei logs mostrando o horário em UTC e em Brasília, criei testes com horários perto da virada do dia e padronizei o código: tudo é guardado em UTC e só é convertido para o horário de Brasília na hora de agendar ou mostrar.
+
+O que ficou dessa experiência: os bugs mais caros não são os que quebram, são os que continuam funcionando com o resultado errado. Quando li no desafio que a YouShop paga comissões, vende em mais de uma moeda e ainda concilia números à mão, reconheci o mesmo terreno.
+
+## Por que isso importa para a YouShop
+
+**O que a YouShop diz publicamente.** No [próprio site](https://youshop.co/), a YouShop se apresenta como plataforma de vendas e de pagamentos, com recebimento em dólar, referências a euro e libra, compradores nos Estados Unidos, Europa, Japão, Austrália e Canadá, e mais de 1 milhão de vendas aprovadas. Mais moedas e mais fusos são exatamente o terreno onde esses bugs aparecem.
+
+**O que o próprio desafio descreve.** Entre os atritos das áreas, o material do Desafio de Inovação cita:
+
+- **Financeiro:** paga as comissões de creators e lida com um volume alto de transações que "precisam ser conferidas e conciliadas".
+- **Controladoria:** "ainda depende de trabalho manual para fechar números e relatórios".
+- **Atendimento ao creator:** esclarece dúvidas sobre comissões, rastreamento e pagamentos.
+- **QA:** precisa manter os testes no ritmo das mudanças e reproduzir falhas relatadas de forma vaga.
+- **Desenvolvimento:** investiga incidentes em produção sob pressão de tempo.
+
+Um bug silencioso de comissão atravessa todas essas áreas: o creator estranha o valor, o atendimento recebe a dúvida, o financeiro procura a diferença na conciliação e o desenvolvimento investiga um "valor errado" sem nenhum erro no log. A Fronteira tenta cortar essa corrente no começo, antes do deploy.
+
+**O que a simulação mostra.** Com premissas sintéticas, os dois bugs do legado afetam 1.000 de 1.000 creators em um ano (veja a seção de impacto abaixo).
 
 ## A ideia
 
@@ -91,6 +111,20 @@ O ciclo é este:
 Um exemplo do ciclo completo: a pergunta 7 (o mês muda quando o fuso de referência mudar?) levou à decisão **D3**: o mês é sempre o de `America/Sao_Paulo`, com as regras de fuso da época da venda. Quem garante a D3 é o cenário T13, uma venda no horário de verão de 2018. Ele é o único que pega o mutante M02, que troca o fuso por um `-3` fixo.
 
 Como o `REGRA.md` é a entrada dos prompts, as decisões também vão para a IA na próxima rodada de geração: ela passa a perguntar só o que ainda está em aberto.
+
+## Como saberíamos que funcionou
+
+O desafio pergunta qual número muda. Separei o que dá para medir no protótipo do que só dá para medir dentro da empresa:
+
+| Métrica | Quem sente | No protótipo | O que deveria acontecer na YouShop |
+|---|---|---|---|
+| Bugs de comissão pegos antes do deploy | Desenvolvimento, QA | 24 divergências no legado, 0 no corrigido | Toda mudança no cálculo de comissão passa pela Fronteira na esteira, e bug de comissão em produção vira exceção |
+| Bugs conhecidos que os cenários pegam | QA | 11 de 11 mutantes | Cada incidente real vira um mutante e um cenário novos, e o placar continua em 100% |
+| Perguntas da regra sem decisão | Produto, Financeiro | 4 de 8 em aberto | Chegar a zero antes de a regra virar código |
+| Dúvidas de creators sobre comissão que "não bate" | Atendimento ao creator | não dá para medir aqui | Cair mês a mês |
+| Ajustes manuais e horas de conciliação no fechamento | Financeiro, Controladoria | não dá para medir aqui | Cair, porque a diferença deixa de existir em vez de ser procurada |
+
+O número que eu acompanharia primeiro é o de **dúvidas de creators sobre comissão por mês**. É o ponto em que o bug silencioso fica visível para quem está de fora, e é o que mais custa em confiança.
 
 ## Como rodar
 
