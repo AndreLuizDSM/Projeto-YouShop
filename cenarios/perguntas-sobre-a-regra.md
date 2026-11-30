@@ -3,6 +3,8 @@
 > Gerado por IA (Claude) a partir de `REGRA.md`, em 28/11/2026.
 > A regra é um exemplo fictício. As perguntas mostram o que uma pessoa precisaria decidir
 > **antes** de escrever código ou testes. Muitos bugs silenciosos nascem de uma decisão que ninguém tomou.
+> 
+> **As respostas estão em [`REGRA.md`](../REGRA.md), na seção Decisões:** as perguntas 1, 2, 3 e 7 foram decididas (D1 a D3). As perguntas 4, 5, 6 e 8 continuam em aberto, porque dependem da empresa.
 
 1. **Qual data conta como "data da venda"?** O momento em que o cliente clicou em comprar, o momento em que o pagamento foi aprovado ou o momento em que a venda foi registrada? Em vendas por Pix, boleto ou cartão, esses horários podem cair em dias diferentes.
 2. **E se o pagamento for aprovado em outro mês?** Um boleto pago dias depois da compra pertence ao mês do pedido ou ao mês do pagamento?

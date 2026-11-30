@@ -19,7 +19,7 @@ Vivi isso em um projeto meu: uma rotina CRON deixava de disparar tarefas por cau
 Ferramentas de IA costumam **opinar sobre o código**. A Fronteira usa a IA para **gerar prova executável**:
 
 1. O `GeradorCenarios` manda a regra de negócio em linguagem natural (`REGRA.md`) para a IA, com os prompts versionados em `prompts/`. A IA **gera cenários de fronteira** e **perguntas que a regra deixa sem resposta**.
-2. Uma **pessoa revisa** o que a IA gerou. Só o que for aprovado entra em `cenarios/cenarios.csv` e `cenarios/perguntas-sobre-a-regra.md`.
+2. Uma **pessoa revisa** o que a IA gerou. Só o que for aprovado entra em `cenarios/cenarios.csv` e `cenarios/perguntas-sobre-a-regra.md`. As perguntas que a pessoa consegue responder viram **decisões** registradas em `REGRA.md`.
 3. Antes de rodar, a Fronteira **valida cada linha** que a IA escreveu: número de colunas, data em UTC, moeda, cotação, ids repetidos, id que não combina com a categoria. Uma linha com erro vira `[REJEITADO]` no relatório, com o motivo, e não é executada. Um erro da IA nunca vira um falso "aprovado".
 4. Um **executor determinístico** (`Fronteira.java`) roda cada cenário válido no sistema, recalcula o resultado correto por uma regra executável (`RegraComissao.java`) e compara.
 5. O relatório mostra cada divergência com o cenário exato para reproduzir.
@@ -30,8 +30,10 @@ A IA imagina os casos. Quem confere é o código, e quem decide é uma pessoa. A
 
 | | Cenários | Corretos | Divergentes |
 |---|---|---|---|
-| Antes da correção ([`relatorio-antes.txt`](relatorio-antes.txt)) | 15 | 5 | **10** |
-| Depois da correção ([`relatorio.txt`](relatorio.txt))  | 15 | 15 | **0** |
+| Antes da correção ([`relatorio-antes.txt`](relatorio-antes.txt)) | 36 | 12 | **24** |
+| Depois da correção ([`relatorio.txt`](relatorio.txt))  | 36 | 36 | **0** |
+
+Os 36 cenários vêm de duas rodadas de geração pela IA, ambas revisadas: 15 na primeira e 21 na segunda (o histórico está em [`cenarios/geracao-ia.md`](cenarios/geracao-ia.md)).
 
 O repositório guarda as duas versões do sistema lado a lado: o `SistemaLegado`, com dois bugs intencionais que não geram erro, e o `SistemaCorrigido`. Assim dá para ver o problema e a correção em dois comandos, sem voltar no histórico do Git.
 
@@ -42,6 +44,39 @@ Os dois bugs do `SistemaLegado`:
 
 A demonstração (`DemoSistema`) roda vendas comuns nas duas versões, e os resultados são idênticos. Olhando só para isso, ninguém desconfia do legado. Só a Fronteira encontra o problema.
 
+## Os cenários são bons? Teste de mutantes
+
+Achar os dois bugs que eu mesmo plantei não prova muita coisa. Para medir os cenários de verdade, o `TesteMutantes` cria 11 cópias do `SistemaCorrigido`, cada uma com **um** bug comum em código de dinheiro (fuso UTC, fuso fixo -3, `DOWN`, `HALF_EVEN`, conta em `double`, cotação com 2 casas...), e conta quantas cada conjunto de cenários consegue pegar:
+
+| Conjunto | Cenários | Mutantes mortos |
+|---|---|---|
+| Vendas comuns, do tipo que costuma estar nos testes | 3 | **2 de 11** (18%) |
+| Primeira rodada da IA | 15 | **8 de 11** (73%) |
+| Atual (primeira + segunda rodada, revisadas) | 36 | **11 de 11** (100%) |
+
+As vendas comuns só pegam os bugs óbvios (taxa errada, cotação ignorada). Três bugs passaram pela primeira rodada e só foram pegos pela segunda:
+
+- **Fuso fixo -3** (M02), o "conserto" rápido de quem troca UTC por `-3` em vez de `America/Sao_Paulo`. Só um cenário pega: o T13, uma venda durante o horário de verão de 2018, quando Brasília estava em UTC-2. Foi ideia da IA, não minha.
+- **Conversão arredondada antes da comissão** (M06), pego pelo R11.
+- **Conta em `double`** (M09), pego pelo R09.
+
+A tabela completa, com o cenário que pegou cada bug, está em [`relatorio-mutantes.txt`](relatorio-mutantes.txt). Os mutantes estão em [`src/Mutante.java`](src/Mutante.java).
+
+## Antes do código: as perguntas que a regra não responde
+
+A IA não só gera cenários. Ela também lê a regra e lista o que ficou sem resposta ([`cenarios/perguntas-sobre-a-regra.md`](cenarios/perguntas-sobre-a-regra.md)): qual data conta como data da venda, qual cotação vale, o que acontece com um reembolso depois do fechamento. É o jeito mais barato de evitar um bug: antes de existir código, porque muitos bugs silenciosos nascem de uma decisão que ninguém tomou.
+
+O ciclo é este:
+
+1. **A IA pergunta.** Foram 8 perguntas sobre uma regra de só 4 linhas.
+2. **Uma pessoa decide.** As decisões ficam em [`REGRA.md`](REGRA.md), na seção Decisões, cada uma com um id (D1 a D4).
+3. **Cada decisão aponta os cenários que a garantem.** A partir daí, ela é conferida a cada execução da Fronteira.
+4. **O que não dá para decidir fica registrado como em aberto.** 4 das 8 perguntas dependem de uma decisão de negócio da empresa (reembolso, base de cálculo, arredondamento no total, diferença de centavos), e não de quem escreve o código.
+
+Um exemplo do ciclo completo: a pergunta 7 (o mês muda quando o fuso de referência mudar?) levou à decisão **D3**: o mês é sempre o de `America/Sao_Paulo`, com as regras de fuso da época da venda. Quem garante a D3 é o cenário T13, uma venda no horário de verão de 2018. Ele é o único que pega o mutante M02, que troca o fuso por um `-3` fixo.
+
+Como o `REGRA.md` é a entrada dos prompts, as decisões também vão para a IA na próxima rodada de geração: ela passa a perguntar só o que ainda está em aberto.
+
 ## Como rodar
 
 Requisito: Java 21.
@@ -50,8 +85,9 @@ Requisito: Java 21.
 javac -d out src/*.java
 
 java -cp out DemoSistema            # 1. vendas comuns: legado e corrigido dão o mesmo resultado
-java -cp out Fronteira legado       # 2. cenários de fronteira no legado: 10 divergências
-java -cp out Fronteira corrigido    # 3. os mesmos cenários no corrigido: 15 de 15 corretos
+java -cp out Fronteira legado       # 2. cenários de fronteira no legado: 24 divergências
+java -cp out Fronteira corrigido    # 3. os mesmos cenários no corrigido: 36 de 36 corretos
+java -cp out TesteMutantes          # 4. mede os cenários: quantos bugs plantados eles pegam
 ```
 
 O relatório aparece no console e é gravado em `relatorio-antes.txt` (legado) ou `relatorio.txt` (corrigido). Sem argumento, a `Fronteira` testa o corrigido. Como uma esteira de publicação esperaria, o código de saída diz o que aconteceu: `0` sem divergências, `1` com divergências, `2` arquivo de cenários inválido ou sem nenhum cenário válido.
@@ -85,12 +121,15 @@ O modelo padrão é `claude-sonnet-5-5` e pode ser trocado pela variável `MODEL
 ## Estrutura
 
 ```
-REGRA.md                          regra de comissão fictícia, em linguagem natural
+REGRA.md                          regra de comissão fictícia, em linguagem natural, com as decisões tomadas
 prompts/
   gerar-cenarios.md               prompt que pede os cenários de fronteira
   gerar-perguntas.md              prompt que pede as perguntas sobre a regra
 cenarios/
   cenarios.csv                    cenários gerados pela IA e revisados (só as entradas)
+  vendas-comuns.csv               3 vendas comuns, a base de comparação do teste de mutantes
+  historico/
+    cenarios-rodada-1.csv         os 15 cenários da primeira rodada, congelados para comparação
   perguntas-sobre-a-regra.md      perguntas que a regra não responde (geradas pela IA e revisadas)
   geracao-ia.md                   como a IA foi usada e histórico de revisões
   gerado/                         saída nova da IA, ainda não revisada (fora do Git)
@@ -108,8 +147,11 @@ src/
   Cenario, LeitorCenarios         leitura e validação dos cenários
   Fronteira                       executor e relatório (recebe legado ou corrigido)
   DemoSistema                     vendas comuns nas duas versões
+  Mutante                         os 11 bugs plantados, um por mutante
+  TesteMutantes                   mede quantos mutantes cada conjunto de cenários pega
 relatorio-antes.txt               resultado da Fronteira no SistemaLegado
 relatorio.txt                     resultado da Fronteira no SistemaCorrigido
+relatorio-mutantes.txt            placar do teste de mutantes
 ```
 
 O histórico do Git também conta a história: regra e sistema com bugs, cenários, executor, relatório antes, correção.
@@ -120,7 +162,8 @@ O histórico do Git também conta a história: regra e sistema com bugs, cenári
 - **A `RegraComissao` precisa ser revisada por uma pessoa.** Se ela traduzir mal a regra, o teste mente.
 - **Depois da correção, o sistema e a regra implementam a mesma lógica.** O ganho real aparece quando o sistema é grande e antigo e a regra é escrita à parte.
 - **Os textos de explicação do relatório são frases fixas no código**, não saem da IA. Na versão completa, a IA os redigiria.
-- **São 15 cenários**, uma amostra para demonstrar a ideia, não uma cobertura completa.
+- **São 36 cenários**, uma amostra para demonstrar a ideia, não uma cobertura completa.
+- **Os mutantes foram escritos por mim, depois de ver os cenários.** Os 100% não provam que nenhum bug escapa: provam que estes 11 erros conhecidos são pegos. Num projeto real, uma ferramenta como o [PIT](https://pitest.org/) gera os mutantes automaticamente, sem esse viés.
 - **A validação confere o formato, não o sentido.** Um cenário bem formatado pode ser inútil: no teste dos prompts, a IA propôs um horário ambíguo do fim do horário de verão que não muda o mês e, portanto, não testa nada nesta regra. Esse tipo de erro só uma pessoa pega.
 - **A IA não é determinística.** Rodar o `GeradorCenarios` duas vezes dá cenários diferentes. Por isso os cenários aprovados ficam versionados no Git, e a Fronteira sempre roda sobre eles.
 - **O `ClienteIA` lê o JSON da resposta à mão** para o projeto não ter dependências. Em produção, ele seria trocado pelo SDK oficial.
