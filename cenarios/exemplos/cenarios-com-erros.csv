@@ -1,0 +1,13 @@
+id;instante_utc;valor;moeda;cotacao;categoria;o_que_testa
+T01;2026-11-01T02:30:00Z;200.00;BRL;1;tempo;23h30 de 31/10 em Brasília. Linha válida: deve rodar normalmente.
+T02;2026-11-01T02:59:59Z;100.00;BRL;1;tempo;Último segundo de outubro; o texto tem ponto e vírgula
+T03;2026-11-01 00:00:00;100.00;BRL;1;tempo;Data sem o Z e sem o T do ISO-8601
+T01;2026-12-01T00:30:00Z;80.00;BRL;1;tempo;Mesmo id do primeiro cenário
+R01;2026-11-10T17:00:00Z;10,05;BRL;1;arredondamento;Valor com vírgula como separador decimal
+R02;2026-11-10T17:00:00Z;19.99;EUR;5.80;arredondamento;Moeda que a regra não conhece
+R03;2026-11-10T17:00:00Z;50.00;BRL;5.40;arredondamento;Venda em reais com cotação de dólar
+R04;2026-11-10T17:00:00Z;0.00;BRL;1;arredondamento;Venda de valor zero
+V01;2026-11-10T17:00:00Z;99999.999;BRL;1;valor_alto;Valor com três casas decimais
+X01;2026-11-10T17:00:00Z;33.35;BRL;1;tempo;Id de combinado com categoria de tempo
+C01;2026-11-10T17:00:00Z;100.00;BRL;1;controle
+R05;2026-11-10T17:00:00Z;33.35;BRL;1;arredondamento;Meio centavo. Linha válida: deve rodar normalmente.

@@ -14,6 +14,11 @@ import java.util.Map;
  * Uso: Fronteira [legado|corrigido] [arquivo de cenários] [arquivo do relatório]
  *   legado     testa o SistemaLegado (com bugs) e grava relatorio-antes.txt
  *   corrigido  testa o SistemaCorrigido e grava relatorio.txt (padrão)
+ *
+ * Antes de rodar, cada linha do arquivo é validada pelo LeitorCenarios. Linhas inválidas
+ * não rodam e aparecem no relatório como [REJEITADO].
+ *
+ * Código de saída: 0 sem divergências, 1 com divergências, 2 arquivo inválido ou sem nenhum cenário válido.
  */
 public class Fronteira {
 
@@ -40,7 +45,16 @@ public class Fronteira {
         Path saida = Path.of(args.length > 2 ? args[2] : saidaPadrao);
 
         RegraComissao regra = new RegraComissao();
-        List<Cenario> cenarios = LeitorCenarios.ler(csv);
+        LeitorCenarios.Leitura leitura;
+        try {
+            leitura = LeitorCenarios.ler(csv);
+        } catch (IllegalArgumentException e) {
+            System.err.println("Arquivo de cenários inválido (" + csv + "): " + e.getMessage());
+            System.exit(2);
+            return;
+        }
+        List<Cenario> cenarios = leitura.validos();
+        List<LeitorCenarios.Rejeicao> rejeitados = leitura.rejeitados();
 
         StringBuilder detalhes = new StringBuilder();
         List<String> corretos = new ArrayList<>();
@@ -69,20 +83,43 @@ public class Fronteira {
         StringBuilder relatorio = new StringBuilder();
         relatorio.append("=== FRONTEIRA | Relatório de divergências ===\n");
         relatorio.append("Sistema testado: ").append(sistema.getClass().getSimpleName()).append("\n");
+        relatorio.append("Cenários lidos: ").append(cenarios.size() + rejeitados.size())
+                .append(" | rejeitados na leitura: ").append(rejeitados.size()).append("\n");
         relatorio.append("Cenários executados: ").append(cenarios.size())
                 .append(" | corretos: ").append(corretos.size())
                 .append(" | divergentes: ").append(divergentes).append("\n\n");
+        for (LeitorCenarios.Rejeicao r : rejeitados) {
+            relatorio.append("[REJEITADO] linha ").append(r.linha()).append(" (não foi executado)\n");
+            relatorio.append("  Conteúdo:    ").append(r.conteudo()).append("\n");
+            for (String motivo : r.motivos()) {
+                relatorio.append("  Motivo:      ").append(motivo).append("\n");
+            }
+            relatorio.append("\n");
+        }
         relatorio.append(detalhes);
-        relatorio.append("Corretos: ").append(String.join(", ", corretos)).append("\n\n");
+        relatorio.append("Corretos: ").append(corretos.isEmpty() ? "nenhum" : String.join(", ", corretos)).append("\n\n");
         relatorio.append("Divergências por categoria:\n");
         porCategoria.forEach((categoria, n) ->
                 relatorio.append("  ").append(categoria).append(": ").append(n[1]).append(" de ").append(n[0]).append("\n"));
-        relatorio.append("\nResultado: ").append(divergentes == 0 ? "APROVADO" : "REPROVADO (há divergências)").append("\n");
+        String resultado;
+        if (cenarios.isEmpty()) {
+            resultado = "SEM CENÁRIOS VÁLIDOS (nada foi testado)";
+        } else if (divergentes > 0) {
+            resultado = "REPROVADO (há divergências)";
+        } else if (!rejeitados.isEmpty()) {
+            resultado = "APROVADO, mas " + rejeitados.size() + " cenário(s) foram rejeitados e não rodaram";
+        } else {
+            resultado = "APROVADO";
+        }
+        relatorio.append("\nResultado: ").append(resultado).append("\n");
 
         System.out.print(relatorio);
         Files.writeString(saida, relatorio.toString());
 
         // saída diferente de zero avisa uma esteira de publicação de que há problema
+        if (cenarios.isEmpty()) {
+            System.exit(2);
+        }
         if (divergentes > 0) {
             System.exit(1);
         }

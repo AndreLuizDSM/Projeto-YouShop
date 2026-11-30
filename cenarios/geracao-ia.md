@@ -22,3 +22,4 @@
 - **Saída aprovada:** os 15 cenários de `cenarios.csv` e as 8 perguntas de `perguntas-sobre-a-regra.md`.
 - **Revisão humana:** lidos e conferidos pelo autor, André Luiz, antes de entrarem no projeto.
 - **Observação:** os arquivos de `prompts/` formalizam as instruções usadas nessa conversa, para que a geração possa ser repetida por qualquer pessoa.
+

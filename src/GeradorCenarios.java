@@ -22,7 +22,6 @@ import java.time.format.DateTimeFormatter;
  */
 public class GeradorCenarios {
 
-    static final String CABECALHO = "id;instante_utc;valor;moeda;cotacao;categoria;o_que_testa";
     private static final String MODELO_PADRAO = "claude-sonnet-5-5";
     private static final Path PROMPT_CENARIOS = Path.of("prompts/gerar-cenarios.md");
     private static final Path PROMPT_PERGUNTAS = Path.of("prompts/gerar-perguntas.md");
@@ -74,15 +73,21 @@ public class GeradorCenarios {
                         + "Entrada: REGRA.md\n"
                         + "Status: NÃO REVISADO. Leia antes de copiar para cenarios/.\n");
 
-        long linhas = csv.lines().filter(l -> !l.isBlank()).count() - 1;
-        String primeiraLinha = csv.lines().findFirst().orElse("").strip();
         System.out.println();
-        System.out.println("Pronto: " + linhas + " cenários e as perguntas estão em " + PASTA_SAIDA + "/");
-        if (!primeiraLinha.equals(CABECALHO)) {
-            System.out.println("Atenção: o cabeçalho do CSV não é o esperado. Revise o arquivo antes de usar.");
+        System.out.println("Pronto: os cenários e as perguntas estão em " + PASTA_SAIDA + "/");
+        // a mesma validação que a Fronteira faz antes de rodar, para a pessoa já saber o que a IA errou
+        try {
+            LeitorCenarios.Leitura leitura = LeitorCenarios.ler(csv.lines().toList());
+            System.out.println("Validação automática: " + leitura.validos().size() + " cenários válidos, "
+                    + leitura.rejeitados().size() + " rejeitados.");
+            for (LeitorCenarios.Rejeicao r : leitura.rejeitados()) {
+                System.out.println("  linha " + r.linha() + ": " + String.join("; ", r.motivos()));
+            }
+        } catch (IllegalArgumentException e) {
+            System.out.println("Atenção: a IA errou o formato do arquivo inteiro: " + e.getMessage());
         }
         System.out.println("Próximos passos:");
-        System.out.println("  1. Leia os cenários e as perguntas. Descarte o que não fizer sentido.");
+        System.out.println("  1. Leia os cenários e as perguntas. A validação confere o formato, não o sentido: descarte o que não fizer sentido.");
         System.out.println("  2. Teste os cenários novos sem mexer nos oficiais:");
         System.out.println("     java -cp out Fronteira legado " + PASTA_SAIDA + "/cenarios.csv " + PASTA_SAIDA + "/relatorio.txt");
         System.out.println("  3. Se aprovar, copie para cenarios/ e registre a revisão em cenarios/geracao-ia.md.");
