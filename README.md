@@ -20,8 +20,9 @@ Ferramentas de IA costumam **opinar sobre o código**. A Fronteira usa a IA para
 
 1. O `GeradorCenarios` manda a regra de negócio em linguagem natural (`REGRA.md`) para a IA, com os prompts versionados em `prompts/`. A IA **gera cenários de fronteira** e **perguntas que a regra deixa sem resposta**.
 2. Uma **pessoa revisa** o que a IA gerou. Só o que for aprovado entra em `cenarios/cenarios.csv` e `cenarios/perguntas-sobre-a-regra.md`.
-3. Um **executor determinístico** (`Fronteira.java`) roda cada cenário no sistema, recalcula o resultado correto por uma regra executável (`RegraComissao.java`) e compara.
-4. O relatório mostra cada divergência com o cenário exato para reproduzir.
+3. Antes de rodar, a Fronteira **valida cada linha** que a IA escreveu: número de colunas, data em UTC, moeda, cotação, ids repetidos, id que não combina com a categoria. Uma linha com erro vira `[REJEITADO]` no relatório, com o motivo, e não é executada. Um erro da IA nunca vira um falso "aprovado".
+4. Um **executor determinístico** (`Fronteira.java`) roda cada cenário válido no sistema, recalcula o resultado correto por uma regra executável (`RegraComissao.java`) e compara.
+5. O relatório mostra cada divergência com o cenário exato para reproduzir.
 
 A IA imagina os casos. Quem confere é o código, e quem decide é uma pessoa. A IA **nunca calcula dinheiro**.
 
@@ -53,9 +54,19 @@ java -cp out Fronteira legado       # 2. cenários de fronteira no legado: 10 di
 java -cp out Fronteira corrigido    # 3. os mesmos cenários no corrigido: 15 de 15 corretos
 ```
 
-O relatório aparece no console e é gravado em `relatorio-antes.txt` (legado) ou `relatorio.txt` (corrigido). Sem argumento, a `Fronteira` testa o corrigido. Ela termina com saída diferente de zero quando há divergências, como uma esteira de publicação esperaria.
+O relatório aparece no console e é gravado em `relatorio-antes.txt` (legado) ou `relatorio.txt` (corrigido). Sem argumento, a `Fronteira` testa o corrigido. Como uma esteira de publicação esperaria, o código de saída diz o que aconteceu: `0` sem divergências, `1` com divergências, `2` arquivo de cenários inválido ou sem nenhum cenário válido.
 
 No IntelliJ IDEA: execute a classe `DemoSistema` e depois a `Fronteira`, passando `legado` ou `corrigido` em *Run > Edit Configurations > Program arguments*.
+
+### Ver a validação em ação
+
+O arquivo [`cenarios/exemplos/cenarios-com-erros.csv`](cenarios/exemplos/cenarios-com-erros.csv) junta erros típicos de uma IA (ponto e vírgula no texto, data sem fuso, vírgula decimal, moeda inventada, id repetido) com duas linhas válidas:
+
+```
+java -cp out Fronteira exemplo
+```
+
+As 10 linhas com erro são rejeitadas com o motivo, e as 2 válidas rodam normalmente. O resultado está em [`cenarios/exemplos/relatorio-com-erros.txt`](cenarios/exemplos/relatorio-com-erros.txt).
 
 ### Gerar novos cenários com a IA (opcional)
 
@@ -83,6 +94,9 @@ cenarios/
   perguntas-sobre-a-regra.md      perguntas que a regra não responde (geradas pela IA e revisadas)
   geracao-ia.md                   como a IA foi usada e histórico de revisões
   gerado/                         saída nova da IA, ainda não revisada (fora do Git)
+  exemplos/
+    cenarios-com-erros.csv        erros típicos de IA, para demonstrar a validação
+    relatorio-com-erros.txt       o que a Fronteira faz com esse arquivo
 src/
   GeradorCenarios                 monta os prompts, chama a IA e grava em cenarios/gerado/
   ClienteIA                       cliente HTTP mínimo da API da Anthropic, sem dependências
@@ -91,7 +105,7 @@ src/
   SistemaLegado                   versão antiga, com os dois bugs intencionais
   SistemaCorrigido                versão depois da correção
   RegraComissao                   a regra escrita como código: define o resultado correto
-  Cenario, LeitorCenarios         leitura dos cenários
+  Cenario, LeitorCenarios         leitura e validação dos cenários
   Fronteira                       executor e relatório (recebe legado ou corrigido)
   DemoSistema                     vendas comuns nas duas versões
 relatorio-antes.txt               resultado da Fronteira no SistemaLegado
@@ -107,6 +121,7 @@ O histórico do Git também conta a história: regra e sistema com bugs, cenári
 - **Depois da correção, o sistema e a regra implementam a mesma lógica.** O ganho real aparece quando o sistema é grande e antigo e a regra é escrita à parte.
 - **Os textos de explicação do relatório são frases fixas no código**, não saem da IA. Na versão completa, a IA os redigiria.
 - **São 15 cenários**, uma amostra para demonstrar a ideia, não uma cobertura completa.
+- **A validação confere o formato, não o sentido.** Um cenário bem formatado pode ser inútil: no teste dos prompts, a IA propôs um horário ambíguo do fim do horário de verão que não muda o mês e, portanto, não testa nada nesta regra. Esse tipo de erro só uma pessoa pega.
 - **A IA não é determinística.** Rodar o `GeradorCenarios` duas vezes dá cenários diferentes. Por isso os cenários aprovados ficam versionados no Git, e a Fronteira sempre roda sobre eles.
 - **O `ClienteIA` lê o JSON da resposta à mão** para o projeto não ter dependências. Em produção, ele seria trocado pelo SDK oficial.
 - **Dados reais de pagamento ou de creators não devem ir para a IA**: usar dados sintéticos ou mascarados, conforme a LGPD. A ferramenta só lê e simula, nunca altera transações.

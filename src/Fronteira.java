@@ -19,6 +19,12 @@ import java.util.Map;
  * não rodam e aparecem no relatório como [REJEITADO].
  *
  * Código de saída: 0 sem divergências, 1 com divergências, 2 arquivo inválido ou sem nenhum cenário válido.
+
+
+ * Uso: Fronteira [legado|corrigido|exemplo] [arquivo de cenários] [arquivo do relatório]
+ *   legado     testa o SistemaLegado (com bugs) e grava relatorio-antes.txt
+ *   corrigido  testa o SistemaCorrigido e grava relatorio.txt (padrão)
+ *   exemplo    roda o arquivo com erros típicos de IA, para mostrar a validação
  */
 public class Fronteira {
 
@@ -26,6 +32,7 @@ public class Fronteira {
         String qual = args.length > 0 ? args[0].toLowerCase() : "corrigido";
         SistemaComissao sistema;
         String saidaPadrao;
+        String csvPadrao = "cenarios/cenarios.csv";
         switch (qual) {
             case "legado" -> {
                 sistema = new SistemaLegado();
@@ -35,13 +42,18 @@ public class Fronteira {
                 sistema = new SistemaCorrigido();
                 saidaPadrao = "relatorio.txt";
             }
+            case "exemplo" -> {
+                sistema = new SistemaLegado();
+                csvPadrao = "cenarios/exemplos/cenarios-com-erros.csv";
+                saidaPadrao = "cenarios/exemplos/relatorio-com-erros.txt";
+            }
             default -> {
-                System.err.println("Sistema desconhecido: " + args[0] + ". Use legado ou corrigido.");
+                System.err.println("Opção desconhecida: " + args[0] + ". Use legado, corrigido ou exemplo.");
                 System.exit(2);
                 return;
             }
         }
-        Path csv = Path.of(args.length > 1 ? args[1] : "cenarios/cenarios.csv");
+        Path csv = Path.of(args.length > 1 ? args[1] : csvPadrao);
         Path saida = Path.of(args.length > 2 ? args[2] : saidaPadrao);
 
         RegraComissao regra = new RegraComissao();
