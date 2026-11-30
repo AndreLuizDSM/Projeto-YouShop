@@ -1,0 +1,66 @@
+=== FRONTEIRA | Relatório de divergências ===
+Sistema testado: SistemaLegado
+Cenários lidos: 12 | rejeitados na leitura: 10
+Cenários executados: 2 | corretos: 0 | divergentes: 2
+
+[REJEITADO] linha 3 (não foi executado)
+  Conteúdo:    T02;2026-11-01T02:59:59Z;100.00;BRL;1;tempo;Último segundo de outubro; o texto tem ponto e vírgula
+  Motivo:      tem 8 colunas, eram esperadas 7 (ponto e vírgula dentro do texto?)
+
+[REJEITADO] linha 4 (não foi executado)
+  Conteúdo:    T03;2026-11-01 00:00:00;100.00;BRL;1;tempo;Data sem o Z e sem o T do ISO-8601
+  Motivo:      instante_utc "2026-11-01 00:00:00" não está em UTC (deve terminar em Z)
+
+[REJEITADO] linha 5 (não foi executado)
+  Conteúdo:    T01;2026-12-01T00:30:00Z;80.00;BRL;1;tempo;Mesmo id do primeiro cenário
+  Motivo:      id T01 repetido
+
+[REJEITADO] linha 6 (não foi executado)
+  Conteúdo:    R01;2026-11-10T17:00:00Z;10,05;BRL;1;arredondamento;Valor com vírgula como separador decimal
+  Motivo:      valor "10,05" não é um número (use ponto como separador decimal)
+
+[REJEITADO] linha 7 (não foi executado)
+  Conteúdo:    R02;2026-11-10T17:00:00Z;19.99;EUR;5.80;arredondamento;Moeda que a regra não conhece
+  Motivo:      moeda "EUR" não está na regra (use BRL ou USD)
+
+[REJEITADO] linha 8 (não foi executado)
+  Conteúdo:    R03;2026-11-10T17:00:00Z;50.00;BRL;5.40;arredondamento;Venda em reais com cotação de dólar
+  Motivo:      venda em BRL precisa de cotacao 1, veio 5.40
+
+[REJEITADO] linha 9 (não foi executado)
+  Conteúdo:    R04;2026-11-10T17:00:00Z;0.00;BRL;1;arredondamento;Venda de valor zero
+  Motivo:      valor 0.00 precisa ser maior que zero
+
+[REJEITADO] linha 10 (não foi executado)
+  Conteúdo:    V01;2026-11-10T17:00:00Z;99999.999;BRL;1;valor_alto;Valor com três casas decimais
+  Motivo:      valor 99999.999 tem mais de 2 casas decimais
+
+[REJEITADO] linha 11 (não foi executado)
+  Conteúdo:    X01;2026-11-10T17:00:00Z;33.35;BRL;1;tempo;Id de combinado com categoria de tempo
+  Motivo:      id X01 não combina com a categoria tempo (deveria começar com T)
+
+[REJEITADO] linha 12 (não foi executado)
+  Conteúdo:    C01;2026-11-10T17:00:00Z;100.00;BRL;1;controle
+  Motivo:      tem 6 colunas, eram esperadas 7
+
+[DIVERGE] T01 (tempo)
+  O que testa: 23h30 de 31/10 em Brasília. Linha válida: deve rodar normalmente.
+  Entrada:     2026-11-01T02:30:00Z | 200.00 BRL | cotação 1
+  Esperado:    mês 2026-10 | comissão R$ 20.00
+  Obtido:      mês 2026-11 | comissão R$ 20.00
+  Diferença:   mês de apuração diferente (provável problema de fuso horário)
+
+[DIVERGE] R05 (arredondamento)
+  O que testa: Meio centavo. Linha válida: deve rodar normalmente.
+  Entrada:     2026-11-10T17:00:00Z | 33.35 BRL | cotação 1
+  Esperado:    mês 2026-11 | comissão R$ 3.34
+  Obtido:      mês 2026-11 | comissão R$ 3.33
+  Diferença:   comissão diferente em R$ 0.01 (provável problema de arredondamento ou conversão)
+
+Corretos: nenhum
+
+Divergências por categoria:
+  tempo: 1 de 1
+  arredondamento: 1 de 1
+
+Resultado: REPROVADO (há divergências)

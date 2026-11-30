@@ -14,3 +14,25 @@ R05;2026-11-10T17:00:00Z;33.34;BRL;1;arredondamento;Comissão de 3.334. Está ab
 X01;2026-11-01T02:30:00Z;33.35;BRL;1;combinado;Virada de mês e meio centavo na mesma venda. Dois problemas ao mesmo tempo.
 X02;2027-01-01T01:15:00Z;19.99;USD;5.4321;combinado;Virada de ano com dólar e cotação fracionada. Tempo, moeda e arredondamento juntos.
 V01;2026-11-10T17:00:00Z;99999.99;BRL;1;valor_alto;Venda de valor alto. A comissão de 9999.999 deve fechar em 10000.00.
+
+C03;2026-11-15T15:00:00Z;100.00;BRL;1;controle;Venda comum em reais no meio do mês às 12h00 de Brasília
+C04;2026-11-16T17:00:00Z;50.00;USD;5.0000;controle;Venda comum em dólar com cotação redonda às 14h00 de Brasília
+T06;2026-11-01T02:30:00Z;100.00;BRL;1;tempo;Já é novembro em UTC mas são 23h30 de 31/10 em Brasília
+T07;2027-01-01T02:59:59Z;100.00;BRL;1;tempo;Virada de ano: 23h59min59s de 31/12/2026 em Brasília e já 2027 em UTC
+T08;2027-01-01T03:00:00Z;100.00;BRL;1;tempo;Meia-noite exata de 01/01/2027 em Brasília testa limite inclusivo do novo mês
+T09;2026-12-01T00:00:00Z;100.00;BRL;1;tempo;Meia-noite UTC de 01/12 equivale a 21h00 de 30/11 em Brasília e pega código que usa a data UTC
+T10;2026-12-01T03:00:00Z;100.00;BRL;1;tempo;Meia-noite exata de 01/12 em Brasília testa a primeira venda do mês
+T11;2028-03-01T02:30:00Z;100.00;BRL;1;tempo;Ano bissexto: 23h30 de 29/02/2028 em Brasília e já março em UTC
+T12;2027-03-01T01:00:00Z;100.00;BRL;1;tempo;Ano não bissexto: 22h00 de 28/02/2027 em Brasília pega quem assume fevereiro com 29 dias
+T13;2018-12-01T02:30:00Z;100.00;BRL;1;tempo;Horário de verão histórico: 00h30 de 01/12/2018 em Brasília (UTC-2) mas 23h30 de 30/11 com offset fixo de -3
+R06;2026-11-10T15:00:00Z;10.05;BRL;1;arredondamento;Comissão cai exatamente em meio centavo e testa HALF_UP contra arredondamento bancário
+R07;2026-11-10T15:00:00Z;0.04;BRL;1;arredondamento;Comissão abaixo de meio centavo pode virar zero e testa se o sistema aceita comissão nula
+R08;2026-11-10T15:00:00Z;26.75;BRL;1;arredondamento;Comissão bruta de 2.675 em meio centavo. A IA dizia que pega conta com float e o teste de mutantes mostrou que não
+R09;2026-11-10T15:00:00Z;1.15;BRL;1;arredondamento;Meio centavo em que multiplicação com float cai abaixo de 0.115 e arredonda para baixo
+R10;2026-11-10T15:00:00Z;4.00;USD;5.0125;arredondamento;Conversão de dólar com cotação fracionada gera reais exatos e comissão em meio centavo
+R11;2026-11-10T15:00:00Z;9.99;USD;5.0096;arredondamento;Arredondar a conversão para centavos antes de calcular muda a comissão e viola a regra 2
+X03;2027-01-01T02:59:59Z;4.00;USD;5.0125;combinado;Meio centavo em dólar no último segundo de 2026 em Brasília (23h59min59s de 31/12)
+X04;2026-12-01T00:30:00Z;20.00;USD;5.4325;combinado;Meio centavo em dólar às 21h30 de 30/11 em Brasília com data UTC já em dezembro
+X05;2018-12-01T02:30:00Z;10.05;BRL;1;combinado;Meio centavo durante o horário de verão histórico às 00h30 de 01/12/2018 em Brasília
+V02;2026-11-20T15:00:00Z;99999999.95;BRL;1;valor_alto;Valor perto de cem milhões com meio centavo testa precisão de float e estouro de coluna
+V03;2026-11-20T15:00:00Z;1234567.85;BRL;1;valor_alto;Valor alto em reais com comissão em meio centavo

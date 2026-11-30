@@ -1,0 +1,16 @@
+id;instante_utc;valor;moeda;cotacao;categoria;o_que_testa
+C01;2026-11-10T17:00:00Z;100.00;BRL;1;controle;Venda comum no meio do mês (14h em Brasília). Caso que costuma estar nos testes.
+C02;2026-11-15T13:00:00Z;50.00;USD;5.40;controle;Venda comum em dólar com cotação simples.
+T01;2026-11-01T02:30:00Z;200.00;BRL;1;tempo;23h30 de 31/10 em Brasília. Em UTC já é dia 1º de novembro. A venda pertence a outubro.
+T02;2026-11-01T02:59:59Z;100.00;BRL;1;tempo;Último segundo de outubro em Brasília (23h59min59s).
+T03;2026-11-01T03:00:00Z;100.00;BRL;1;tempo;Primeiro segundo de novembro em Brasília (00h00min00s). Aqui os dois fusos concordam.
+T04;2027-01-01T01:15:00Z;150.00;BRL;1;tempo;22h15 de 31/12/2026 em Brasília. Em UTC já é 2027. Vira o ano e o mês de apuração.
+T05;2026-12-01T00:30:00Z;80.00;BRL;1;tempo;21h30 de 30/11 em Brasília. Em UTC já é dezembro.
+R01;2026-11-10T17:00:00Z;33.35;BRL;1;arredondamento;Comissão de 3.335 reais. Exatamente meio centavo. A regra manda arredondar para cima.
+R02;2026-11-10T17:00:00Z;0.05;BRL;1;arredondamento;Venda muito pequena. A comissão de 0.005 não pode virar zero.
+R03;2026-11-10T17:00:00Z;19.99;USD;5.4321;arredondamento;Dólar com cotação de 4 casas. Sem arredondar na conversão e arredondando só a comissão.
+R04;2026-11-10T17:00:00Z;10.00;BRL;1;arredondamento;Valor redondo. Comissão exata de 1.00 sem sobra de centavos.
+R05;2026-11-10T17:00:00Z;33.34;BRL;1;arredondamento;Comissão de 3.334. Está abaixo de meio centavo, então arredondar para cima ou cortar dá o mesmo.
+X01;2026-11-01T02:30:00Z;33.35;BRL;1;combinado;Virada de mês e meio centavo na mesma venda. Dois problemas ao mesmo tempo.
+X02;2027-01-01T01:15:00Z;19.99;USD;5.4321;combinado;Virada de ano com dólar e cotação fracionada. Tempo, moeda e arredondamento juntos.
+V01;2026-11-10T17:00:00Z;99999.99;BRL;1;valor_alto;Venda de valor alto. A comissão de 9999.999 deve fechar em 10000.00.

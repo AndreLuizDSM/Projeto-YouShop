@@ -1,0 +1,27 @@
+=== FRONTEIRA | Teste de mutantes ===
+Cada mutante é uma cópia do SistemaCorrigido com UM bug plantado de propósito.
+Um conjunto de cenários mata o mutante quando pelo menos um cenário diverge da RegraComissao.
+Entre parênteses: o primeiro cenário que pegou o bug.
+Controle: o SistemaCorrigido passa em todos os conjuntos.
+
+Mutante                                                                        | vendas comuns (3) | rodada 1 (15)    | atual (36)      
+---------------------------------------------------------------------------------------------------------------------------------------
+M01 mês de apuração calculado em UTC                                           | SOBREVIVE        | morto (T01)      | morto (T01)     
+M02 fuso fixo UTC-3 no lugar de America/Sao_Paulo (o "conserto" rápido do M01) | SOBREVIVE        | SOBREVIVE        | morto (T13)     
+M03 corta os centavos (DOWN) em vez de arredondar de meio para cima            | SOBREVIVE        | morto (R01)      | morto (R01)     
+M04 arredondamento bancário (HALF_EVEN), padrão em várias linguagens           | SOBREVIVE        | morto (R02)      | morto (R02)     
+M05 meio centavo arredondado para baixo (HALF_DOWN)                            | SOBREVIVE        | morto (R01)      | morto (R01)     
+M06 arredonda a conversão para centavos antes de calcular a comissão           | SOBREVIVE        | SOBREVIVE        | morto (R11)     
+M07 guarda a cotação com 2 casas (como uma coluna DECIMAL(10,2))               | SOBREVIVE        | morto (R03)      | morto (R03)     
+M08 ignora a cotação e trata dólar como real                                   | morto (C02)      | morto (C02)      | morto (C02)     
+M09 faz a conta em double (ponto flutuante de 64 bits)                         | SOBREVIVE        | SOBREVIVE        | morto (R09)     
+M10 faz a conta em float (32 bits), como uma coluna FLOAT no banco             | SOBREVIVE        | morto (R01)      | morto (R01)     
+M11 taxa de 1% em vez de 10% (bug óbvio, para comparação)                      | morto (C01)      | morto (C01)      | morto (C01)     
+
+Placar (mutantes mortos):
+  vendas comuns (3 cenários)  2 de 11 (18%)
+  rodada 1 (15 cenários)      8 de 11 (73%)
+  atual (36 cenários)         11 de 11 (100%)
+
+Sobreviventes no conjunto atual: nenhum.
+Isso não prova que não existe bug que escape: prova que estes 11 erros conhecidos são pegos. Um bug novo pede um mutante novo.

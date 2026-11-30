@@ -1,6 +1,7 @@
 === FRONTEIRA | Relatório de divergências ===
 Sistema testado: SistemaLegado
-Cenários executados: 15 | corretos: 5 | divergentes: 10
+Cenários lidos: 36 | rejeitados na leitura: 0
+Cenários executados: 36 | corretos: 12 | divergentes: 24
 
 [DIVERGE] T01 (tempo)
   O que testa: 23h30 de 31/10 em Brasília. Em UTC já é dia 1º de novembro. A venda pertence a outubro.
@@ -74,13 +75,113 @@ Cenários executados: 15 | corretos: 5 | divergentes: 10
   Obtido:      mês 2026-11 | comissão R$ 9999.99
   Diferença:   comissão diferente em R$ 0.01 (provável problema de arredondamento ou conversão)
 
-Corretos: C01, C02, T03, R04, R05
+[DIVERGE] T06 (tempo)
+  O que testa: Já é novembro em UTC mas são 23h30 de 31/10 em Brasília
+  Entrada:     2026-11-01T02:30:00Z | 100.00 BRL | cotação 1
+  Esperado:    mês 2026-10 | comissão R$ 10.00
+  Obtido:      mês 2026-11 | comissão R$ 10.00
+  Diferença:   mês de apuração diferente (provável problema de fuso horário)
+
+[DIVERGE] T07 (tempo)
+  O que testa: Virada de ano: 23h59min59s de 31/12/2026 em Brasília e já 2027 em UTC
+  Entrada:     2027-01-01T02:59:59Z | 100.00 BRL | cotação 1
+  Esperado:    mês 2026-12 | comissão R$ 10.00
+  Obtido:      mês 2027-01 | comissão R$ 10.00
+  Diferença:   mês de apuração diferente (provável problema de fuso horário)
+
+[DIVERGE] T09 (tempo)
+  O que testa: Meia-noite UTC de 01/12 equivale a 21h00 de 30/11 em Brasília e pega código que usa a data UTC
+  Entrada:     2026-12-01T00:00:00Z | 100.00 BRL | cotação 1
+  Esperado:    mês 2026-11 | comissão R$ 10.00
+  Obtido:      mês 2026-12 | comissão R$ 10.00
+  Diferença:   mês de apuração diferente (provável problema de fuso horário)
+
+[DIVERGE] T11 (tempo)
+  O que testa: Ano bissexto: 23h30 de 29/02/2028 em Brasília e já março em UTC
+  Entrada:     2028-03-01T02:30:00Z | 100.00 BRL | cotação 1
+  Esperado:    mês 2028-02 | comissão R$ 10.00
+  Obtido:      mês 2028-03 | comissão R$ 10.00
+  Diferença:   mês de apuração diferente (provável problema de fuso horário)
+
+[DIVERGE] T12 (tempo)
+  O que testa: Ano não bissexto: 22h00 de 28/02/2027 em Brasília pega quem assume fevereiro com 29 dias
+  Entrada:     2027-03-01T01:00:00Z | 100.00 BRL | cotação 1
+  Esperado:    mês 2027-02 | comissão R$ 10.00
+  Obtido:      mês 2027-03 | comissão R$ 10.00
+  Diferença:   mês de apuração diferente (provável problema de fuso horário)
+
+[DIVERGE] R06 (arredondamento)
+  O que testa: Comissão cai exatamente em meio centavo e testa HALF_UP contra arredondamento bancário
+  Entrada:     2026-11-10T15:00:00Z | 10.05 BRL | cotação 1
+  Esperado:    mês 2026-11 | comissão R$ 1.01
+  Obtido:      mês 2026-11 | comissão R$ 1.00
+  Diferença:   comissão diferente em R$ 0.01 (provável problema de arredondamento ou conversão)
+
+[DIVERGE] R08 (arredondamento)
+  O que testa: Comissão bruta de 2.675 em meio centavo. A IA dizia que pega conta com float e o teste de mutantes mostrou que não
+  Entrada:     2026-11-10T15:00:00Z | 26.75 BRL | cotação 1
+  Esperado:    mês 2026-11 | comissão R$ 2.68
+  Obtido:      mês 2026-11 | comissão R$ 2.67
+  Diferença:   comissão diferente em R$ 0.01 (provável problema de arredondamento ou conversão)
+
+[DIVERGE] R09 (arredondamento)
+  O que testa: Meio centavo em que multiplicação com float cai abaixo de 0.115 e arredonda para baixo
+  Entrada:     2026-11-10T15:00:00Z | 1.15 BRL | cotação 1
+  Esperado:    mês 2026-11 | comissão R$ 0.12
+  Obtido:      mês 2026-11 | comissão R$ 0.11
+  Diferença:   comissão diferente em R$ 0.01 (provável problema de arredondamento ou conversão)
+
+[DIVERGE] R10 (arredondamento)
+  O que testa: Conversão de dólar com cotação fracionada gera reais exatos e comissão em meio centavo
+  Entrada:     2026-11-10T15:00:00Z | 4.00 USD | cotação 5.0125
+  Esperado:    mês 2026-11 | comissão R$ 2.01
+  Obtido:      mês 2026-11 | comissão R$ 2.00
+  Diferença:   comissão diferente em R$ 0.01 (provável problema de arredondamento ou conversão)
+
+[DIVERGE] X03 (combinado)
+  O que testa: Meio centavo em dólar no último segundo de 2026 em Brasília (23h59min59s de 31/12)
+  Entrada:     2027-01-01T02:59:59Z | 4.00 USD | cotação 5.0125
+  Esperado:    mês 2026-12 | comissão R$ 2.01
+  Obtido:      mês 2027-01 | comissão R$ 2.00
+  Diferença:   mês de apuração diferente (provável problema de fuso horário)
+  Diferença:   comissão diferente em R$ 0.01 (provável problema de arredondamento ou conversão)
+
+[DIVERGE] X04 (combinado)
+  O que testa: Meio centavo em dólar às 21h30 de 30/11 em Brasília com data UTC já em dezembro
+  Entrada:     2026-12-01T00:30:00Z | 20.00 USD | cotação 5.4325
+  Esperado:    mês 2026-11 | comissão R$ 10.87
+  Obtido:      mês 2026-12 | comissão R$ 10.86
+  Diferença:   mês de apuração diferente (provável problema de fuso horário)
+  Diferença:   comissão diferente em R$ 0.01 (provável problema de arredondamento ou conversão)
+
+[DIVERGE] X05 (combinado)
+  O que testa: Meio centavo durante o horário de verão histórico às 00h30 de 01/12/2018 em Brasília
+  Entrada:     2018-12-01T02:30:00Z | 10.05 BRL | cotação 1
+  Esperado:    mês 2018-12 | comissão R$ 1.01
+  Obtido:      mês 2018-12 | comissão R$ 1.00
+  Diferença:   comissão diferente em R$ 0.01 (provável problema de arredondamento ou conversão)
+
+[DIVERGE] V02 (valor_alto)
+  O que testa: Valor perto de cem milhões com meio centavo testa precisão de float e estouro de coluna
+  Entrada:     2026-11-20T15:00:00Z | 99999999.95 BRL | cotação 1
+  Esperado:    mês 2026-11 | comissão R$ 10000000.00
+  Obtido:      mês 2026-11 | comissão R$ 9999999.99
+  Diferença:   comissão diferente em R$ 0.01 (provável problema de arredondamento ou conversão)
+
+[DIVERGE] V03 (valor_alto)
+  O que testa: Valor alto em reais com comissão em meio centavo
+  Entrada:     2026-11-20T15:00:00Z | 1234567.85 BRL | cotação 1
+  Esperado:    mês 2026-11 | comissão R$ 123456.79
+  Obtido:      mês 2026-11 | comissão R$ 123456.78
+  Diferença:   comissão diferente em R$ 0.01 (provável problema de arredondamento ou conversão)
+
+Corretos: C01, C02, T03, R04, R05, C03, C04, T08, T10, T13, R07, R11
 
 Divergências por categoria:
-  controle: 0 de 2
-  tempo: 4 de 5
-  arredondamento: 3 de 5
-  combinado: 2 de 2
-  valor_alto: 1 de 1
+  controle: 0 de 4
+  tempo: 9 de 13
+  arredondamento: 7 de 11
+  combinado: 5 de 5
+  valor_alto: 3 de 3
 
 Resultado: REPROVADO (há divergências)

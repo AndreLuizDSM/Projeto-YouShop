@@ -1,0 +1,4 @@
+id;instante_utc;valor;moeda;cotacao;categoria;o_que_testa
+C01;2026-11-10T17:00:00Z;100.00;BRL;1;controle;Venda comum em reais no meio do mês (14h em Brasília)
+C02;2026-11-15T13:00:00Z;50.00;USD;5.40;controle;Venda comum em dólar com cotação simples (10h em Brasília)
+C03;2026-11-20T18:30:00Z;89.90;BRL;1;controle;Venda comum em reais com centavos (15h30 em Brasília)

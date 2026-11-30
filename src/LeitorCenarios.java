@@ -49,10 +49,13 @@ public class LeitorCenarios {
      * confiável (as colunas podem estar trocadas), então a leitura inteira é recusada.
      */
     public static Leitura ler(List<String> linhas) {
-        String cabecalho = linhas.isEmpty() ? "" : linhas.get(0).replace("\uFEFF", "").strip();
+        if (linhas.isEmpty()) {
+            throw new IllegalArgumentException("o arquivo está vazio. A primeira linha deve ser: " + CABECALHO);
+        }
+        String cabecalho = linhas.get(0).replace("\uFEFF", "").strip();
         if (!cabecalho.equals(CABECALHO)) {
-            throw new IllegalArgumentException("cabeçalho inválido. Esperado: " + CABECALHO
-                    + " | Encontrado: " + (cabecalho.isEmpty() ? "(arquivo vazio)" : cabecalho));
+            throw new IllegalArgumentException("cabeçalho inválido. Esperado: " + CABECALHO + " | Encontrado: "
+                    + (cabecalho.isEmpty() ? "(primeira linha em branco: apague a linha vazia antes do cabeçalho)" : cabecalho));
         }
 
         List<Cenario> validos = new ArrayList<>();
